@@ -162,14 +162,15 @@ def get_reasons(
         if kind == "cost":
             if not info.has_cost_overrun:
                 continue
-            category = info.cost_category or "Not attributed"
-            example = info.cost_reason
+            category = info.cost_category or reason_utils.NOT_ATTRIBUTED
+            example = info.cost_cause or info.cost_reason
+            source = info.cost_source
         else:
-            category, example = info.delay_category, info.delay_reason
+            category, example, source = info.delay_category, info.delay_cause, info.delay_source
         g = groups.setdefault(
             category,
             {"examples": Counter(), "projects": 0, "delayed": 0, "delay_months": [], "overrun": 0,
-             "escalation": 0.0, "observed": 0, "inferred": 0, "synthetic": 0, "sources": Counter()},
+             "escalation": 0.0, "verified": 0, "observed": 0, "inferred": 0, "synthetic": 0, "sources": Counter()},
         )
         g["examples"][example] += 1
         g["projects"] += 1
@@ -181,13 +182,15 @@ def get_reasons(
         if info.has_cost_overrun:
             g["overrun"] += 1
             g["escalation"] += max(0.0, project.current_cost_crore - project.original_cost_crore)
-        if info.provenance in ("observed", "anomaly"):
+        if info.provenance == "verified":
+            g["verified"] += 1
+        elif info.provenance in ("observed", "anomaly"):
             g["observed"] += 1
         elif info.provenance == "inferred":
             g["inferred"] += 1
         elif info.provenance == "synthetic":
             g["synthetic"] += 1
-        g["sources"][info.source_name] += 1
+        g["sources"][source] += 1
 
     result = [
         ReasonAnalytics(
@@ -200,6 +203,7 @@ def get_reasons(
             ),
             cost_overrun_projects=g["overrun"],
             cost_escalation_crore=round(g["escalation"], 1),
+            verified=g["verified"],
             observed=g["observed"],
             inferred=g["inferred"],
             synthetic=g["synthetic"],
@@ -283,9 +287,9 @@ def _exposure_row(project: Project, prediction: ProjectPrediction) -> CostExposu
     if info is None:
         cost_reason = cost_category = None
     elif info.has_cost_overrun:
-        cost_reason, cost_category = info.cost_reason, info.cost_category
+        cost_reason, cost_category = info.cost_cause or info.cost_reason, info.cost_category
     else:
-        cost_reason, cost_category = info.delay_reason, info.delay_category
+        cost_reason, cost_category = info.delay_cause, info.delay_category
     return CostExposureProject(
         project_id=project.project_id,
         project_name=project.project_name,
@@ -297,6 +301,6 @@ def _exposure_row(project: Project, prediction: ProjectPrediction) -> CostExposu
         expected_escalation_percentage=prediction.expected_escalation_pct,
         cost_reason=cost_reason,
         cost_category=cost_category,
-        reason_source=info.source_name if info else None,
+        reason_source=(info.cost_source if info.has_cost_overrun else info.delay_source) if info else None,
         reason_provenance=info.provenance if info else None,
     )

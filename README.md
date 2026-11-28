@@ -71,19 +71,24 @@ only receives facts retrieved from the database and is instructed not to invent 
 
 ### Delay and cost-overrun reasons
 
-`data/projects_with_reason_and_source.csv` is `projects.csv` plus two columns: `reason` (cause of the delay /
-cost revision) and `source` (the review portal or report it is attributed to, ending in a provenance tag).
-The tag is shown next to every reason in the UI, reports and assistant answers:
+`data/projects_with_reason_and_source-v2.csv` is `projects.csv` plus `reason` and `source`. Each `reason` is a
+project-specific narrative with a delay part ("Delay (8m): <cause> at <site> ...") and a cost part ("Cost escalated
++34.7% ... driven by <cost driver>", "Cost revised down ... due to <saving>", or "Within sanctioned cost").
+`source` names the review portal or record; "<delay source> + Ministry RCE/Cost Review" means the cost part comes
+from the second source. The trailing provenance tag is shown next to every reason in the UI, reports and assistant:
 
 | Tag | Meaning |
 |---|---|
+| `[Verified - Official Record]` | Taken from official project records (tariff orders, PSU briefings, ministry reviews) |
 | `[Observed]` | Stated in the MoSPI PAIMANA Flash Report |
 | `[Observed Anomaly]` | Data-quality issue in the portal record (placeholder dates); delay unverified |
-| `[Inferred - Modeled Taxonomy]` | Real project; cause assigned from a modeled cause taxonomy for its sector and delay pattern |
+| `[Inferred from MoSPI PAIMANA Metrics]` | Real project; cause inferred from its PAIMANA metrics (start lag, progress gap, cost change) |
 | `[Synthetic ...]` | Synthetic project record; reason is modeled |
 
-Reasons are grouped into short categories in `backend/app/utils/reasons.py`. The API back-fills these columns
-into an existing `paimana.db` on startup (`backend/app/database/migrations.py`); the seed reads the same file.
+`backend/app/utils/reasons.py` splits the narrative, extracts the short delay/cost cause phrases and groups them
+into categories. On startup the API loads the newest reason file into `paimana.db`
+(`backend/app/database/migrations.py`, recorded in the `app_meta` table, so a new file is picked up automatically);
+the seed reads the same file. The older `projects_with_reason_and_source.csv` (v1) is still supported as a fallback.
 The ML models are unchanged: reasons are not used as model features.
 
 ```

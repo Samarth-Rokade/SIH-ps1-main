@@ -1,6 +1,6 @@
 """One-off pipeline: projects CSV + trained models -> populated SQLite DB.
 
-    data/projects_with_reason_and_source.csv (projects.csv + delay/cost reason & source)
+    data/projects_with_reason_and_source-v2.csv (projects.csv + delay/cost reason & source)
         -> feature engineering (ml/features.py, same code path as training)
         -> delay model (probability + months)
         -> cost model (overrun probability + predicted final cost)
@@ -30,14 +30,15 @@ from ml.features import build_cost_features, build_delay_features  # noqa: E402
 
 from app.database.database import Base, SessionLocal, engine  # noqa: E402
 from app.database import models  # noqa: E402
+from app.database.migrations import mark_reason_dataset, reason_data_path  # noqa: E402
 from app.ml import risk_engine, shap_service  # noqa: E402
 from app.utils.constants import DATA_AS_OF  # noqa: E402
 from app.utils.state_coordinates import get_centroid  # noqa: E402
 
 # Same columns as projects.csv plus `reason` and `source`; fall back to the
 # plain file so the seed still runs without the reason data.
-REASON_DATA_PATH = ROOT / "data" / "projects_with_reason_and_source.csv"
-DATA_PATH = REASON_DATA_PATH if REASON_DATA_PATH.exists() else ROOT / "data" / "projects.csv"
+REASON_DATA_PATH = reason_data_path()  # newest reason CSV (v2, then v1), or None
+DATA_PATH = REASON_DATA_PATH or ROOT / "data" / "projects.csv"
 MODEL_DIR = ROOT / "ml" / "models"
 RNG = np.random.default_rng(42)
 JITTER_DEGREES = 0.35
@@ -237,6 +238,8 @@ def main() -> None:
             session.add(alert)
 
     session.commit()
+    if REASON_DATA_PATH is not None:
+        mark_reason_dataset(engine, REASON_DATA_PATH)
 
     total = len(df)
     dist = levels.value_counts().to_dict()

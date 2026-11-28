@@ -86,22 +86,27 @@ class RiskSummary(BaseModel):
     average_cost_risk: float
 
 
-Provenance = Literal["observed", "anomaly", "inferred", "synthetic", "unknown"]
+Provenance = Literal["verified", "observed", "anomaly", "inferred", "synthetic", "unknown"]
 
 
 class ProjectReasons(BaseModel):
     """Why the project is delayed / over cost, and where that reason comes from."""
 
     delay_reason: str
+    delay_cause: str
     delay_category: str
     cost_reason: str
+    cost_cause: str
     cost_category: str | None
+    cost_change: Literal["overrun", "saving", "none"]
     is_delayed: bool
     has_cost_overrun: bool
     reported_delay_months: int | None
     reported_escalation_percentage: float | None
     source: str
     source_name: str
+    delay_source: str
+    cost_source: str
     provenance: Provenance
     provenance_label: str
     provenance_note: str
@@ -321,6 +326,7 @@ class ReasonAnalytics(BaseModel):
     average_reported_delay_months: float
     cost_overrun_projects: int
     cost_escalation_crore: float
+    verified: int = 0
     observed: int
     inferred: int
     synthetic: int

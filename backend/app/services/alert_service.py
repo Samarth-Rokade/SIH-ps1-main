@@ -95,9 +95,9 @@ def get_alert(db: Session, alert_id: str) -> AlertDetail | None:
         risk_before=alert.risk_before,
         risk_current=alert.risk_current,
         recommended_review=review,
-        delay_reason=info.delay_reason if info else None,
+        delay_reason=info.delay_cause if info else None,
         delay_category=info.delay_category if info else None,
-        reason_source=info.source_name if info else None,
+        reason_source=info.delay_source if info else None,
         reason_provenance=info.provenance if info else None,
     )
 

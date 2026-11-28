@@ -203,16 +203,28 @@ def _answer_project(db: Session, project_id: str) -> Answer:
             f"reported delay {why.reported_delay_months} months" if why.is_delayed and why.reported_delay_months is not None
             else "no reported delay" if not why.is_delayed else "reported delay unknown"
         )
+        cost_src = f" (source: {why.cost_source})" if why.cost_source != why.delay_source else ""
         reason_fact = (
-            f"Reason for delay: {why.delay_reason} [{why.delay_category}; {reported}]. "
-            f"Reason for cost change: {why.cost_reason}. "
-            f"Source: {why.source_name} (provenance: {why.provenance_label} - {why.provenance_note})"
+            f"Reason for delay: {why.delay_reason} [category {why.delay_category}; {reported}; source: {why.delay_source}]. "
+            f"Reason for cost change: {why.cost_reason}{cost_src}. "
+            f"Provenance: {why.provenance_label} - {why.provenance_note}"
         )
+        if why.is_delayed:
+            delay_sentence = f"The reported reason for the delay is: {why.delay_cause} ({why.delay_category}). "
+        elif why.delay_category in reason_utils.NO_DELAY_CATEGORIES:
+            delay_sentence = "The project is reported as on schedule. "
+        else:
+            delay_sentence = f"Reported status: {why.delay_reason}. "
+        if why.cost_change == "overrun":
+            cost_sentence = f"Cost overrun reason: {why.cost_cause or why.cost_reason}{cost_src}. "
+        elif why.cost_change == "saving":
+            cost_sentence = f"Cost was revised down: {why.cost_cause or why.cost_reason}. "
+        else:
+            cost_sentence = ""
         reason_text = (
-            (f"The reported reason for the delay is: {why.delay_reason.rstrip('.')}. " if why.is_delayed
-             else f"The project is reported as {why.delay_reason.lower().replace('no delay - ', '')}. ")
-            + (f"Cost reason: {why.cost_reason.rstrip('.')}. " if why.has_cost_overrun and why.cost_reason != why.delay_reason else "")
-            + f"(Source: {why.source_name}; {why.provenance_label.lower()}.) "
+            delay_sentence
+            + cost_sentence
+            + f"(Source: {why.delay_source}; {why.provenance_label.lower()}.) "
         )
     else:
         reason_fact = "Reason for delay/cost: not available in the data."
@@ -336,6 +348,7 @@ def _answer_reasons(db: Session, kind: str, state, sector, ministry) -> Answer:
         return Answer(text, text)
     top = rows[:LIST_LIMIT]
     total = sum(r.projects if kind == "cost" else r.delayed_projects for r in rows)
+    verified = sum(r.verified for r in rows)
     observed = sum(r.observed for r in rows)
     inferred = sum(r.inferred for r in rows)
     synthetic = sum(r.synthetic for r in rows)
@@ -346,17 +359,18 @@ def _answer_reasons(db: Session, kind: str, state, sector, ministry) -> Answer:
             f"source: {', '.join(r.sources[:2])})"
             for r in top
         )
-        text = f"Main causes of cost overruns{scope} ({total} projects with a revised cost): {listing}."
+        text = f"Main causes of cost overruns{scope} ({total} projects whose cost rose above the original sanction): {listing}."
     else:
         listing = "; ".join(
             f"{r.category} - {r.delayed_projects} projects ({round(r.delayed_projects / total * 100)}%), "
-            f"avg reported delay {r.average_reported_delay_months:g} mo (source: {', '.join(r.sources[:2])})"
+            f"avg reported delay {r.average_reported_delay_months:g} mo, most often \"{r.example_reason}\" "
+            f"(source: {', '.join(r.sources[:2])})"
             for r in top
         )
         text = f"Main reasons for delays{scope} ({total} delayed projects): {listing}."
     text += (
-        f" Provenance: {observed} observed in PAIMANA, {inferred} inferred from a modeled cause taxonomy, "
-        f"{synthetic} synthetic records."
+        f" Provenance: {verified} verified from official records, {observed} observed in PAIMANA, "
+        f"{inferred} inferred from PAIMANA metrics, {synthetic} synthetic records."
     )
     # Representative projects for the top cause, so the user can drill in.
     examples, _ = _project_rows(db, None, state, sector, ministry, ProjectPrediction.risk_score, 200)

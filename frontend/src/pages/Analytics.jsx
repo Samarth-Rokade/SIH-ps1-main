@@ -336,9 +336,9 @@ function ReasonsTab() {
             </table>
           </div>
           <p className="border-t border-border px-4 py-3 text-xs text-text-muted">
-            Observed = stated in the MoSPI PAIMANA Flash Report · Inferred = real project, cause assigned from a modeled cause
-            taxonomy for its sector and delay pattern (verify with the implementing agency) · Synthetic = synthetic record
-            with a modeled reason. Average delay excludes records with placeholder-date anomalies.
+            Verified = taken from official project records · Observed = stated in the MoSPI PAIMANA Flash Report · Inferred =
+            real project, cause inferred from its PAIMANA metrics (verify with the implementing agency) · Synthetic =
+            synthetic record with a modeled reason. Average delay excludes records with placeholder-date anomalies.
           </p>
         </div>
       )}

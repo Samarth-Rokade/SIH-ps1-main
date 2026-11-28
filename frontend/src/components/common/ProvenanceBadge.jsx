@@ -1,5 +1,10 @@
 // How trustworthy a delay/cost reason is, from the provenance tag in the source data.
 const PROVENANCE = {
+  verified: {
+    label: "Verified",
+    className: "bg-accent-soft text-accent",
+    note: "Taken from official project records (tariff orders, PSU briefings, ministry reviews).",
+  },
   observed: {
     label: "Observed",
     className: "bg-low-soft text-low",
@@ -13,7 +18,7 @@ const PROVENANCE = {
   inferred: {
     label: "Inferred",
     className: "bg-medium-soft text-medium",
-    note: "Real project; cause inferred from a modeled cause taxonomy, not recorded against the project.",
+    note: "Real project; cause inferred from its PAIMANA metrics (start lag, progress gap, cost change), not recorded against the project.",
   },
   synthetic: {
     label: "Synthetic",
@@ -40,9 +45,10 @@ export default function ProvenanceBadge({ provenance, title }) {
   );
 }
 
-// "Observed 3  Inferred 12  Synthetic 9" for an aggregated reason row.
+// Badge + count per provenance for an aggregated reason row.
 export function ProvenanceCounts({ row }) {
   const parts = [
+    ["verified", row.verified ?? 0],
     ["observed", row.observed],
     ["inferred", row.inferred],
     ["synthetic", row.synthetic],

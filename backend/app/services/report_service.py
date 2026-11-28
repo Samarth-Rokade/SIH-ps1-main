@@ -153,12 +153,14 @@ def generate_project_report(db: Session, project_id: str) -> ReportInfo:
             Paragraph("Reason for Delay &amp; Cost Overrun", H2),
             _table(
                 [
-                    ["Delay reason", _esc(why.delay_reason)],
-                    ["Delay category", _esc(why.delay_category)
+                    ["Delay category", f"<b>{_esc(why.delay_category)}</b>"
                      + (f" (reported delay {why.reported_delay_months} months)" if why.is_delayed and why.reported_delay_months is not None else "")],
-                    ["Cost overrun reason", _esc(why.cost_reason)
-                     + (f" (realized escalation {why.reported_escalation_percentage:g}%)" if why.has_cost_overrun and why.reported_escalation_percentage else "")],
-                    ["Source", _esc(why.source_name)],
+                    ["Delay reason", _esc(why.delay_reason)],
+                    ["Delay source", _esc(why.delay_source)],
+                    ["Cost category", f"<b>{_esc(why.cost_category or 'Within original sanction')}</b>"
+                     + (f" (realized escalation {why.reported_escalation_percentage:+g}%)" if why.cost_change != "none" and why.reported_escalation_percentage else "")],
+                    ["Cost reason", _esc(why.cost_reason)],
+                    ["Cost source", _esc(why.cost_source)],
                     ["Provenance", f"<b>{why.provenance_label}</b> - {_esc(why.provenance_note)}"],
                 ],
                 [40 * mm, 140 * mm],
@@ -268,27 +270,28 @@ def generate_dashboard_report(db: Session, month: str | None) -> ReportInfo:
         ),
         Paragraph("Main Reasons for Delay", H2),
         _table(
-            [["Cause", "Delayed projects", "Avg reported delay (mo)", "Observed / Inferred / Synthetic", "Main source"]]
+            [["Cause", "Delayed projects", "Avg reported delay (mo)", "Verified / Observed / Inferred / Synthetic", "Main source"]]
             + [
                 [_esc(r.category), f"{r.delayed_projects:,}", f"{r.average_reported_delay_months:g}",
-                 f"{r.observed} / {r.inferred} / {r.synthetic}", _esc((r.sources or ["-"])[0])]
+                 f"{r.verified} / {r.observed} / {r.inferred} / {r.synthetic}", _esc((r.sources or ["-"])[0])]
                 for r in delay_causes
             ],
             [45 * mm, 22 * mm, 25 * mm, 30 * mm, 58 * mm],
         ),
         Paragraph("Main Reasons for Cost Overrun", H2),
         _table(
-            [["Cause", "Projects", "Escalation (realized)", "Observed / Inferred / Synthetic", "Main source"]]
+            [["Cause", "Projects", "Escalation (realized)", "Verified / Observed / Inferred / Synthetic", "Main source"]]
             + [
                 [_esc(r.category), f"{r.projects:,}", _cr(r.cost_escalation_crore),
-                 f"{r.observed} / {r.inferred} / {r.synthetic}", _esc((r.sources or ["-"])[0])]
+                 f"{r.verified} / {r.observed} / {r.inferred} / {r.synthetic}", _esc((r.sources or ["-"])[0])]
                 for r in cost_causes
             ],
             [45 * mm, 22 * mm, 25 * mm, 30 * mm, 58 * mm],
         ),
         Paragraph(
-            "Observed: stated in the MoSPI PAIMANA Flash Report. Inferred: real project, cause assigned from a modeled "
-            "cause taxonomy for its sector and delay pattern. Synthetic: synthetic project record with a modeled reason.",
+            "Verified: taken from official project records. Observed: stated in the MoSPI PAIMANA Flash Report. "
+            "Inferred: real project, cause inferred from its PAIMANA metrics (start lag, progress gap, cost change). "
+            "Synthetic: synthetic project record with a modeled reason.",
             SMALL,
         ),
         Paragraph("Ministry Benchmarking", H2),

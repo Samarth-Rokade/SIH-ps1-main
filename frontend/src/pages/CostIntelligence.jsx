@@ -208,9 +208,9 @@ function CostReasons({ rows, onOpen }) {
         </table>
       </div>
       <p className="border-t border-border px-4 py-3 text-xs text-text-muted">
-        Observed = stated in the MoSPI PAIMANA Flash Report · Inferred = real project, cause assigned from a modeled cause
-        taxonomy · Synthetic = synthetic record with a modeled reason. &quot;Not attributed&quot; = cost revised with no
-        cause in the source.
+        Verified = taken from official project records · Inferred = real project, cause inferred from its PAIMANA metrics ·
+        Synthetic = synthetic record with a modeled reason. Projects whose cost was revised down (savings) are not
+        included. &quot;Not attributed&quot; = cost revised with no cause in the source.
       </p>
     </div>
   );
